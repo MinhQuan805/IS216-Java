@@ -52,8 +52,8 @@ public class PricingService {
 
     @Transactional
     public SeasonalPriceDTO createSeasonalPrice(Long roomTypeId, String name,
-                                                 LocalDate startDate, LocalDate endDate,
-                                                 BigDecimal priceMultiplier, Integer priority) {
+            LocalDate startDate, LocalDate endDate,
+            BigDecimal priceMultiplier, Integer priority) {
         RoomType roomType = roomTypeRepository.findById(roomTypeId)
                 .orElseThrow(() -> new RuntimeException("Room type not found"));
 
@@ -75,8 +75,8 @@ public class PricingService {
 
     @Transactional
     public SeasonalPriceDTO updateSeasonalPrice(Long id, Long roomTypeId, String name,
-                                                 LocalDate startDate, LocalDate endDate,
-                                                 BigDecimal priceMultiplier, Integer priority) {
+            LocalDate startDate, LocalDate endDate,
+            BigDecimal priceMultiplier, Integer priority) {
         SeasonalPrice sp = seasonalPriceRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Seasonal price not found with id: " + id));
         RoomType roomType = roomTypeRepository.findById(roomTypeId)
@@ -92,28 +92,22 @@ public class PricingService {
 
     @Transactional(readOnly = true)
     public List<DailyPriceDTO> getDailyPrices(Long roomTypeId, LocalDate startDate, LocalDate endDate) {
-        // TH1: Tìm price theo roomTypeId
         if (roomTypeId != null) {
-            // TH1.1: Tìm tất cả price theo phạm vi
             if (startDate != null && endDate != null) {
                 return dailyPriceRepository.findByRoomTypeIdAndDateBetween(roomTypeId, startDate, endDate)
-                    .stream().map(DailyPriceDTO::fromEntity).toList();
+                        .stream().map(DailyPriceDTO::fromEntity).toList();
             }
-            // TH1.2: Tìm tất cả price hiện có
             return dailyPriceRepository.findAll().stream()
                     .filter(dp -> dp.getRoomType().getId().equals(roomTypeId))
                     .map(DailyPriceDTO::fromEntity).toList();
         }
 
-        // TH2: Tìm tất cả price
-        // TH2.1: Tìm tất cả price theo phạm vi
         if (startDate != null && endDate != null) {
             return dailyPriceRepository.findAll().stream()
                     .filter(dp -> !dp.getDate().isBefore(startDate) && !dp.getDate().isAfter(endDate))
                     .map(DailyPriceDTO::fromEntity).toList();
         }
 
-        // TH2.2: Tìm tất cả price hiện có
         return dailyPriceRepository.findAll().stream().map(DailyPriceDTO::fromEntity).toList();
     }
 
@@ -124,8 +118,9 @@ public class PricingService {
             // TH1.1: Tìm tất cả price theo phạm vi
             if (startDate != null && endDate != null) {
                 return seasonalPriceRepository
-                    .findByRoomTypeIdAndStartDateLessThanEqualAndEndDateGreaterThanEqual( roomTypeId, endDate, startDate)
-                    .stream().map(SeasonalPriceDTO::fromEntity).toList();
+                        .findByRoomTypeIdAndStartDateLessThanEqualAndEndDateGreaterThanEqual(roomTypeId, endDate,
+                                startDate)
+                        .stream().map(SeasonalPriceDTO::fromEntity).toList();
             }
             // TH1.2: Tìm tất cả price hiện có
             return seasonalPriceRepository.findAll().stream()
@@ -138,10 +133,8 @@ public class PricingService {
         // TH2.1: Tìm tất cả price theo phạm vi
         if (startDate != null && endDate != null) {
             return seasonalPriceRepository.findAll().stream()
-                    .filter(sp ->
-                            !sp.getStartDate().isAfter(endDate) &&
-                            !sp.getEndDate().isBefore(startDate)
-                    )
+                    .filter(sp -> !sp.getStartDate().isAfter(endDate) &&
+                            !sp.getEndDate().isBefore(startDate))
                     .map(SeasonalPriceDTO::fromEntity)
                     .toList();
         }
@@ -244,7 +237,7 @@ public class PricingService {
     public List<PromotionDTO> getActivePromotions() {
         LocalDate today = LocalDate.now();
         return promotionRepository.findAll().stream()
-                .filter(p -> !p.getStartDate().isAfter(today) && !p.getEndDate().isBefore(today) 
+                .filter(p -> !p.getStartDate().isAfter(today) && !p.getEndDate().isBefore(today)
                         && (p.getMaxUses() == null || p.getUsedCount() < p.getMaxUses()))
                 .map(PromotionDTO::fromEntity)
                 .toList();
@@ -254,8 +247,9 @@ public class PricingService {
     public PromotionDTO updatePromotion(Long id, CreatePromotionRequest request) {
         Promotion promotion = promotionRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Promotion not found with id: " + id));
-        
-        if (!promotion.getCode().equalsIgnoreCase(request.getCode()) && promotionRepository.existsByCode(request.getCode())) {
+
+        if (!promotion.getCode().equalsIgnoreCase(request.getCode())
+                && promotionRepository.existsByCode(request.getCode())) {
             throw new RuntimeException("Promotion code already exists: " + request.getCode());
         }
 
@@ -300,7 +294,8 @@ public class PricingService {
 
             // Nếu null thì default
             BigDecimal dailyPrice = Optional.ofNullable(getDailyPrice(roomTypeId, currDate)).orElse(BigDecimal.ZERO);
-            BigDecimal seasonalMultiplier = Optional.ofNullable(getSeasonalMultiplier(roomTypeId, currDate)).orElse(BigDecimal.ONE);
+            BigDecimal seasonalMultiplier = Optional.ofNullable(getSeasonalMultiplier(roomTypeId, currDate))
+                    .orElse(BigDecimal.ONE);
 
             BigDecimal dayPrice = basePrice.add(dailyPrice).multiply(seasonalMultiplier);
             total = total.add(dayPrice);
@@ -317,7 +312,7 @@ public class PricingService {
         List<Promotion> bookingPromotions = booking.getPromotions();
 
         return bookingPromotions.stream()
-            .map(Promotion::getDiscountValue)
-            .reduce(BigDecimal.ZERO, BigDecimal::add);
+                .map(Promotion::getDiscountValue)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 }

@@ -135,7 +135,7 @@ export default function RoomCard({ rooms, checkInDate, checkOutDate }: RoomCardP
 
       {selectedRoom && (
         <CreateBookingPageWrapper
-          roomId={selectedRoom.id}
+          room={selectedRoom}
           checkInDate={checkInDate}
           checkOutDate={checkOutDate}
           onSuccess={handleBookingSuccess}
@@ -154,7 +154,7 @@ export default function RoomCard({ rooms, checkInDate, checkOutDate }: RoomCardP
 
 // Wrapper for CreateBookingPage to remove dialog-specific props
 interface CreateBookingPageWrapperProps {
-  roomId: number
+  room: RoomDetail
   checkInDate: Date
   checkOutDate: Date
   onSuccess: (booking: Booking) => void
@@ -162,7 +162,7 @@ interface CreateBookingPageWrapperProps {
 }
 
 function CreateBookingPageWrapper({
-  roomId,
+  room,
   checkInDate,
   checkOutDate,
   onSuccess,
@@ -173,7 +173,7 @@ function CreateBookingPageWrapper({
       open={true}
       onOpenChange={onCancel}
       setBooking={onSuccess}
-      roomId={roomId}
+      room={room}
       checkInDate={checkInDate}
       checkOutDate={checkOutDate}
     />

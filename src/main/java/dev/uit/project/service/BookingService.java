@@ -39,6 +39,13 @@ import dev.uit.project.repository.CustomerRepository;
 import dev.uit.project.repository.PolicyRepository;
 import dev.uit.project.repository.RoomRepository;
 import dev.uit.project.repository.RoomTypeRepository;
+import dev.uit.project.repository.PromotionRepository;
+import dev.uit.project.repository.BookingPromotionRepository;
+import dev.uit.project.domain.Promotion;
+import dev.uit.project.domain.BookingPromotion;
+import dev.uit.project.domain.BookingPromotionId;
+import java.math.RoundingMode;
+import java.time.temporal.ChronoUnit;
 
 @Service
 public class BookingService {
@@ -52,11 +59,14 @@ public class BookingService {
     private final PolicyRepository policyRepository;
     private final BookingPolicyRepository bookingPolicyRepository;
     private final PricingService pricingService;
+    private final PromotionRepository promotionRepository;
+    private final BookingPromotionRepository bookingPromotionRepository;
 
     public BookingService(BookingRepository bookingRepository, BookingHistoryRepository bookingHistoryRepository,
             CustomerRepository customerRepository, RoomRepository roomRepository, RoomTypeRepository roomTypeRepository,
             AmenityRepository amenityRepository, PolicyRepository policyRepository,
-            BookingPolicyRepository bookingPolicyRepository, PricingService pricingService) {
+            BookingPolicyRepository bookingPolicyRepository, PricingService pricingService,
+            PromotionRepository promotionRepository, BookingPromotionRepository bookingPromotionRepository) {
         this.bookingRepository = bookingRepository;
         this.bookingHistoryRepository = bookingHistoryRepository;
         this.customerRepository = customerRepository;
@@ -66,6 +76,8 @@ public class BookingService {
         this.policyRepository = policyRepository;
         this.bookingPolicyRepository = bookingPolicyRepository;
         this.pricingService = pricingService;
+        this.promotionRepository = promotionRepository;
+        this.bookingPromotionRepository = bookingPromotionRepository;
     }
 
     @Transactional(readOnly = true)
@@ -115,6 +127,35 @@ public class BookingService {
         booking.setStatus(Booking.BookingStatus.PENDING);
         booking.setSpecialRequests(request.getSpecialRequests());
 
+        // --- Promotion Logic ---
+        Promotion promotion = null;
+        BigDecimal discount = BigDecimal.ZERO;
+        if (request.getPromoCode() != null && !request.getPromoCode().trim().isEmpty()) {
+            promotion = promotionRepository.findByCode(request.getPromoCode().trim().toUpperCase())
+                    .orElseThrow(() -> new RuntimeException("Mã khuyến mãi không tồn tại"));
+
+            LocalDate today = LocalDate.now();
+            if (promotion.getStartDate().isAfter(today) || promotion.getEndDate().isBefore(today)) {
+                throw new RuntimeException("Mã khuyến mãi đã hết hạn hoặc chưa có hiệu lực");
+            }
+
+            if (promotion.getMaxUses() != null && promotion.getUsedCount() >= promotion.getMaxUses()) {
+                throw new RuntimeException("Mã khuyến mãi đã hết lượt sử dụng");
+            }
+
+            if (promotion.getDiscountType() == Promotion.DiscountType.PERCENTAGE) {
+                discount = booking.getRawPrice().multiply(promotion.getDiscountValue())
+                        .divide(new BigDecimal("100"), 2, RoundingMode.HALF_UP);
+            } else {
+                discount = promotion.getDiscountValue();
+            }
+
+            if (discount.compareTo(booking.getRawPrice()) > 0) {
+                discount = booking.getRawPrice();
+            }
+            booking.setDiscountAmount(discount);
+        }
+
         Booking saved = bookingRepository.save(booking);
         addHistory(saved, BookingAction.CREATED, performedBy, "Đã đặt phòng");
 
@@ -130,6 +171,13 @@ public class BookingService {
             .collect(Collectors.toList());
 
         bookingPolicyRepository.saveAll(bookingPolicies);
+
+        // Gán promotion (nếu có)
+        if (promotion != null) {
+            BookingPromotionId bpId = new BookingPromotionId(saved.getId(), promotion.getId());
+            BookingPromotion bp = new BookingPromotion(bpId, saved, promotion);
+            bookingPromotionRepository.save(bp);
+        }
 
         return BookingDTO.fromEntity(saved);
     }

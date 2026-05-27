@@ -169,9 +169,8 @@ function ActionDialog({
           discountValue: currentRow.discountValue,
           startDate: currentRow.startDate,
           endDate: currentRow.endDate,
-          minNights: currentRow.minNights ?? 0,
-          maxUses: currentRow.maxUses ?? 0,
-          isActive: currentRow.isActive
+          minNights: currentRow.minNights ?? undefined,
+          maxUses: currentRow.maxUses ?? undefined
         }
       : {
           code: '',
@@ -180,20 +179,24 @@ function ActionDialog({
           discountValue: 0,
           startDate: '',
           endDate: '',
-          minNights: 0,
-          maxUses: 0,
-          isActive: true
+          minNights: undefined,
+          maxUses: undefined
         }
   })
 
   const onSubmit = async (values: CreatePromotionRequest) => {
     try {
       setSubmitting(true)
+      const valuesToSend = {
+        ...values,
+        minNights: values.minNights || undefined,
+        maxUses: values.maxUses || undefined
+      }
       if (isEdit && currentRow) {
-        await updateItem(currentRow.id, values)
+        await updateItem(currentRow.id, valuesToSend)
         toast.success('Cập nhật khuyến mãi thành công!')
       } else {
-        await addItem(values)
+        await addItem(valuesToSend)
         toast.success('Thêm khuyến mãi thành công!')
       }
       form.reset()
@@ -385,30 +388,7 @@ function ActionDialog({
                 )}
               />
 
-              <FormField
-                control={form.control}
-                name="isActive"
-                render={({ field }) => (
-                  <FormItem className="grid grid-cols-6 items-center space-y-0 gap-x-4 gap-y-1">
-                    <FormLabel className="col-span-2 text-end">Trạng thái</FormLabel>
-                    <Select
-                      onValueChange={(val) => field.onChange(val === 'true')}
-                      defaultValue={String(field.value)}
-                    >
-                      <FormControl>
-                        <SelectTrigger className="col-span-4">
-                          <SelectValue placeholder="Chọn trạng thái" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="true">Đang hoạt động</SelectItem>
-                        <SelectItem value="false">Ngừng hoạt động</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage className="col-span-4 col-start-3" />
-                  </FormItem>
-                )}
-              />
+
             </form>
           </Form>
         </div>
@@ -515,6 +495,18 @@ function PromotionDialogs() {
 // --- Table ---
 const PAGE_SIZE = 10
 
+const isPromoActive = (item: Promotion) => {
+  const d = new Date()
+  const year = d.getFullYear()
+  const month = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  const todayStr = `${year}-${month}-${day}`
+
+  const isWithinDate = todayStr >= item.startDate && todayStr <= item.endDate
+  const isWithinUses = !item.maxUses || item.usedCount < item.maxUses
+  return isWithinDate && isWithinUses
+}
+
 function PromotionsTable() {
   const { items, loading, setOpen, setCurrentRow } = usePromotions()
   const [search, setSearch] = useState('')
@@ -610,9 +602,14 @@ function PromotionsTable() {
                     {item.usedCount} / {item.maxUses ?? '∞'}
                   </TableCell>
                   <TableCell>
-                    <Badge variant={item.isActive ? 'default' : 'outline'}>
-                      {item.isActive ? 'Hoạt động' : 'Ngừng'}
-                    </Badge>
+                    {(() => {
+                      const active = isPromoActive(item)
+                      return (
+                        <Badge variant={active ? 'default' : 'outline'}>
+                          {active ? 'Hoạt động' : 'Ngừng'}
+                        </Badge>
+                      )
+                    })()}
                   </TableCell>
                   <TableCell>
                     <DropdownMenu>

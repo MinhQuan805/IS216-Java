@@ -23,6 +23,8 @@ public class CreateBookingRequest {
 
     private String specialRequests;
 
+    private String promoCode;
+
     public Long getCustomerId() { return customerId; }
     public void setCustomerId(Long customerId) { this.customerId = customerId; }
     public Long getRoomId() { return roomId; }
@@ -35,4 +37,6 @@ public class CreateBookingRequest {
     // public void setTotalPrice(BigDecimal totalPrice) { this.totalPrice = totalPrice; }
     public String getSpecialRequests() { return specialRequests; }
     public void setSpecialRequests(String specialRequests) { this.specialRequests = specialRequests; }
+    public String getPromoCode() { return promoCode; }
+    public void setPromoCode(String promoCode) { this.promoCode = promoCode; }
 }

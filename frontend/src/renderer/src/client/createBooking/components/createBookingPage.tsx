@@ -8,6 +8,8 @@ import { policiesApi } from '@renderer/admin/features/policies/data/api'
 import { Policy } from '@renderer/admin/features/policies/data/schema'
 import { PoliciesDialog } from '@renderer/client/createBooking/components/PoliciesDialog'
 import { createBookingSchema, CreateBooking } from '@renderer/client/createBooking/data/schema'
+import { promotionsApi } from '@renderer/admin/features/pricing/data/api'
+import { RoomDetail } from '@renderer/client/search/data/roomDetailSchema'
 import {
   Button,
   Checkbox,
@@ -34,7 +36,7 @@ import {
 } from '@renderer/components/ui/alert-dialog'
 import { Textarea } from '@renderer/components/ui/textarea'
 import { format } from 'date-fns'
-import { Calendar, CreditCard, Globe, Mail, MapPin, Phone, User } from 'lucide-react'
+import { Calendar, CreditCard, Globe, Mail, MapPin, Phone, User, Tag } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -43,7 +45,7 @@ type CreateBookingPageProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
   setBooking: (booking: Booking) => void
-  roomId: number
+  room: RoomDetail
   checkInDate: Date
   checkOutDate: Date
 }
@@ -52,7 +54,7 @@ export default function CreateBookingPage({
   open,
   onOpenChange,
   setBooking,
-  roomId,
+  room,
   checkInDate,
   checkOutDate
 }: CreateBookingPageProps) {
@@ -77,10 +79,13 @@ export default function CreateBookingPage({
   })
 
   const [policies, setPolicies] = useState<Policy[] | null>(null)
-
   const [openConfirmBox, setOpenConfirmBox] = useState<boolean>(false)
-
   const [customer, setCustomer] = useState<Customer | undefined>(undefined)
+
+  // Promotion states
+  const [promoCodeInput, setPromoCodeInput] = useState('')
+  const [appliedPromo, setAppliedPromo] = useState<any | null>(null)
+  const [discountAmount, setDiscountAmount] = useState(0)
 
   // Lấy policies
   useEffect(() => {
@@ -95,6 +100,46 @@ export default function CreateBookingPage({
     }
     fetchPolicies()
   }, [])
+
+  const handleApplyPromo = async () => {
+    const code = promoCodeInput.trim().toUpperCase()
+    if (!code) return
+
+    try {
+      toast.info('Đang kiểm tra mã khuyến mãi...')
+      const activePromotions = await promotionsApi.listActive()
+      const promo = activePromotions.find((p) => p.code.toUpperCase() === code)
+
+      if (!promo) {
+        toast.error('Mã khuyến mãi không tồn tại, hết lượt dùng hoặc đã hết hạn!')
+        return
+      }
+
+      setAppliedPromo(promo)
+
+      // Calculate discount
+      let discount = 0
+      if (promo.discountType === 'PERCENTAGE') {
+        discount = room.rawPrice * (promo.discountValue / 100)
+      } else {
+        discount = promo.discountValue
+      }
+      discount = Math.min(discount, room.rawPrice)
+      setDiscountAmount(discount)
+
+      toast.success('Áp dụng mã khuyến mãi thành công!')
+    } catch (err) {
+      console.error(err)
+      toast.error('Lỗi khi kiểm tra mã khuyến mãi!')
+    }
+  }
+
+  const handleRemovePromo = () => {
+    setAppliedPromo(null)
+    setPromoCodeInput('')
+    setDiscountAmount(0)
+    toast.success('Đã gỡ bỏ mã khuyến mãi.')
+  }
 
   async function handleConfirmInfo(data: CreateBooking) {
     try {
@@ -132,7 +177,6 @@ export default function CreateBookingPage({
   }
 
   // Booking khi xác định đc customers
-
   useEffect(() => {
     async function handleCreateBooking() {
       try {
@@ -142,10 +186,11 @@ export default function CreateBookingPage({
 
         const booking = await bookingsApi.create({
           customerId: customer.id,
-          roomId,
+          roomId: room.id,
           checkInDate: format(checkInDate, 'yyyy-MM-dd'),
           checkOutDate: format(checkOutDate, 'yyyy-MM-dd'),
-          specialRequests: form.getValues().specialRequests
+          specialRequests: form.getValues().specialRequests,
+          promoCode: appliedPromo ? appliedPromo.code : undefined
         })
 
         onOpenChange(false)
@@ -315,7 +360,7 @@ export default function CreateBookingPage({
                 />
               </div>
 
-              {/* Special Requests — đưa vào FormField để validation hoạt động */}
+              {/* Special Requests */}
               <FormField
                 control={form.control}
                 name="specialRequests"
@@ -328,6 +373,78 @@ export default function CreateBookingPage({
                   </FormItem>
                 )}
               />
+
+              {/* Mã khuyến mãi */}
+              <div className="border border-dashed border-slate-200 rounded-lg p-4 bg-slate-50/50 space-y-3">
+                <div className="text-sm font-semibold text-slate-700 flex items-center gap-1.5">
+                  <Tag className="w-4 h-4 text-orange-500" /> Mã khuyến mãi (nếu có)
+                </div>
+                <div className="flex gap-2">
+                  <Input
+                    placeholder="VD: SUMMER2026"
+                    value={promoCodeInput}
+                    onChange={(e) => setPromoCodeInput(e.target.value)}
+                    disabled={!!appliedPromo}
+                    className="uppercase"
+                  />
+                  {appliedPromo ? (
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      onClick={handleRemovePromo}
+                    >
+                      Hủy bỏ
+                    </Button>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={handleApplyPromo}
+                      disabled={!promoCodeInput.trim()}
+                    >
+                      Áp dụng
+                    </Button>
+                  )}
+                </div>
+
+                {appliedPromo && (
+                  <div className="text-sm text-emerald-600 font-medium flex items-center gap-1">
+                    ✓ Đã áp dụng mã <span className="font-bold uppercase">{appliedPromo.code}</span>: 
+                    Giảm {appliedPromo.discountType === 'PERCENTAGE' ? `${appliedPromo.discountValue}%` : `${appliedPromo.discountValue.toLocaleString()} VND`}
+                  </div>
+                )}
+              </div>
+
+              {/* Bảng tính giá */}
+              <div className="bg-slate-50 rounded-lg p-4 space-y-2 border border-slate-100">
+                <div className="flex justify-between text-sm text-slate-500">
+                  <span>Giá gốc:</span>
+                  <span className="font-medium">
+                    {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(
+                      room.rawPrice
+                    )}
+                  </span>
+                </div>
+                {appliedPromo && discountAmount > 0 && (
+                  <div className="flex justify-between text-sm text-emerald-600">
+                    <span>Giảm giá:</span>
+                    <span className="font-medium">
+                      -{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(
+                        discountAmount
+                      )}
+                    </span>
+                  </div>
+                )}
+                <div className="border-t border-slate-200 my-2" />
+                <div className="flex justify-between text-base font-bold text-slate-900">
+                  <span>Tổng tiền thanh toán:</span>
+                  <span className="text-xl text-orange-600 font-black">
+                    {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(
+                      room.rawPrice - discountAmount
+                    )}
+                  </span>
+                </div>
+              </div>
 
               <FormField
                 control={form.control}
