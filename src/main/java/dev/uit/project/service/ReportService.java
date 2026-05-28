@@ -40,7 +40,7 @@ public class ReportService {
         report.put("totalRevenue", totalRevenue);
         report.put("groupBy", groupBy);
 
-        // Generate daily/periodic breakdown
+        // Phân tích doanh thu
         List<Map<String, Object>> breakdown = new ArrayList<>();
         LocalDate current = startDate;
         while (!current.isAfter(endDate)) {
@@ -145,7 +145,7 @@ public class ReportService {
 
         double occupancyRate = totalRooms > 0 ? (double) occupiedRooms / totalRooms * 100 : 0;
 
-        // Calculate growth percentages
+        // Tăng trưởng
         double revenueGrowth = 0;
         if (lastMonthRevenue.compareTo(BigDecimal.ZERO) > 0) {
             revenueGrowth = monthlyRevenue.subtract(lastMonthRevenue)
@@ -154,7 +154,7 @@ public class ReportService {
                 .doubleValue();
         }
 
-        // Today's bookings
+        // Hôm nay
         Long todayBookings = bookingRepository.countBookingsInPeriod(today, today.plusDays(1));
         if (todayBookings == null) todayBookings = 0L;
 

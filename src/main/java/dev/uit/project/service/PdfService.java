@@ -38,13 +38,13 @@ public class PdfService {
         ctx.document.open();
         Fonts fonts = Fonts.load(getClass());
 
-        // — Header —
+        // Header
         for (Element e : PdfComponents.buildHeader(fonts)) ctx.document.add(e);
 
-        // — Tiêu đề —
+        // Tiêu đề
         ctx.document.add(PdfComponents.buildTitle("HÓA ĐƠN THANH TOÁN", fonts));
 
-        // — Thông tin khách hàng + booking —
+        // Thông tin khách hàng & booking
         ctx.document.add(PdfComponents.buildInfoTable(
             customer.getLastName() + " " + customer.getFirstName(),
             customer.getPhone(),
@@ -56,10 +56,10 @@ public class PdfService {
             fonts
         ));
 
-        // — Bảng chi tiết thanh toán —
+        // Chi tiết thanh toán
         ctx.document.add(buildPaymentTable(payments, fonts, ctx.fullFmt, ctx.currency));
 
-        // — Tổng cộng —
+        // Tổng cộng
         ctx.document.add(PdfComponents.buildTotalTable(
             ctx.currency.format(booking.getRawPrice()),
             "-" + ctx.currency.format(booking.getDiscountAmount()),
@@ -67,7 +67,7 @@ public class PdfService {
             fonts
         ));
 
-        // — Footer —
+        // Footer
         ctx.document.add(PdfComponents.buildFooter(fonts));
 
         ctx.document.close();
@@ -101,9 +101,7 @@ public class PdfService {
         return ctx.toByteArray();
     }
 
-    // -------------------------------------------------------------------------
-    // Private helpers (chỉ liên quan invoice, không đủ generic để vào Component)
-    // -------------------------------------------------------------------------
+    // Private helpers
 
     private PdfPTable buildPaymentTable(List<Payment> payments, Fonts fonts,
                                         DateTimeFormatter fmt, NumberFormat currency)

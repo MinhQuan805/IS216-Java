@@ -46,12 +46,6 @@ export default function HistoryCard({ history }: { history: BookingHistory[] }) 
 
               <div className="flex items-center gap-1 text-xs text-muted-foreground pt-1">
                 <User className="w-3 h-3" />
-                {/* <span>
-                  Thực hiện bởi:{' '}
-                  <span className="font-medium text-foreground/80">
-                    {h.performedBy ?? '(hệ thống)'}.
-                  </span>
-                </span> */}
               </div>
             </div>
           </div>

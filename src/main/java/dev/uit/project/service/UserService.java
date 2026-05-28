@@ -71,7 +71,6 @@ public class UserService {
         user.setUsername(request.getUsername());
         user.setEmail(request.getEmail());
         user.setPhoneNumber(request.getPhoneNumber());
-        // Lưu password không mã hóa
         user.setPassword(request.getPassword());
         user.setRole(request.getRole());
         user.setStatus(request.getStatus());
@@ -114,7 +113,6 @@ public class UserService {
         }
 
         if (request.getPassword() != null && !request.getPassword().isBlank()) {
-            // Lưu password không mã hóa
             user.setPassword(request.getPassword());
         }
 

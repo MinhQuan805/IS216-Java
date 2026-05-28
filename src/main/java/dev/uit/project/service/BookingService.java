@@ -122,12 +122,12 @@ public class BookingService {
         booking.setCheckInDate(request.getCheckInDate());
         booking.setCheckOutDate(request.getCheckOutDate());
         booking.setRawPrice(pricingService.getRawPrice(room.getRoomType().getId(), request.getCheckInDate(), request.getCheckOutDate()));
-        booking.setTotalPrice(BigDecimal.ZERO); // Để tạm, trigger tính lại sau
-        booking.setDiscountAmount(BigDecimal.ZERO); // Để tạm, trigger tính lại sau
+        booking.setTotalPrice(BigDecimal.ZERO); // Tạm thời
+        booking.setDiscountAmount(BigDecimal.ZERO); // Tạm thời
         booking.setStatus(Booking.BookingStatus.PENDING);
         booking.setSpecialRequests(request.getSpecialRequests());
 
-        // --- Promotion Logic ---
+        // Khuyến mãi
         Promotion promotion = null;
         BigDecimal discount = BigDecimal.ZERO;
         if (request.getPromoCode() != null && !request.getPromoCode().trim().isEmpty()) {
@@ -159,7 +159,7 @@ public class BookingService {
         Booking saved = bookingRepository.save(booking);
         addHistory(saved, BookingAction.CREATED, performedBy, "Đã đặt phòng");
 
-        // Gán tất cả policy cho bookings
+        // Gán chính sách
 
         List<Policy> policies = policyRepository.findAll();
 
@@ -172,7 +172,7 @@ public class BookingService {
 
         bookingPolicyRepository.saveAll(bookingPolicies);
 
-        // Gán promotion (nếu có)
+        // Gán khuyến mãi
         if (promotion != null) {
             BookingPromotionId bpId = new BookingPromotionId(saved.getId(), promotion.getId());
             BookingPromotion bp = new BookingPromotion(bpId, saved, promotion);
@@ -212,7 +212,7 @@ public class BookingService {
         Booking saved = bookingRepository.save(booking);
         addHistory(saved, BookingAction.CANCELLED, performedBy, reason != null ? reason : "Đã hủy đặt phòng");
 
-        // Set room back to available
+        // Giải phóng phòng
         Room room = booking.getRoom();
         if (room.getStatus() == Room.RoomStatus.RESERVED) {
             room.setStatus(Room.RoomStatus.AVAILABLE);

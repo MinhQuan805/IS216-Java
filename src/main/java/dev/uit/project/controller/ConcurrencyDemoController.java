@@ -30,10 +30,7 @@ public class ConcurrencyDemoController {
     private final BookingRepository bookingRepository;
     private final CustomerRepository customerRepository;
 
-    /**
-     * DEMO DOUBLE BOOKING / LOST UPDATE
-     * KHÔNG DÙNG LOCK
-     */
+    // Demo lost update (no lock)
     @PostMapping("/lost-update/no-lock")
     @Transactional
     public ResponseEntity<String> lostUpdateNoLock(
@@ -62,7 +59,7 @@ public class ConcurrencyDemoController {
                     .body("ROOM ALREADY BOOKED");
         }
 
-        // delay để transaction khác chen vào
+        // Giả lập delay
         Thread.sleep(10000);
 
         Customer customer = customerRepository.findById(customerId)
@@ -93,10 +90,7 @@ public class ConcurrencyDemoController {
         return ResponseEntity.ok("BOOKED SUCCESSFULLY");
     }
 
-    /**
-     * DEMO ROW-LEVEL LOCKING
-     * DÙNG PESSIMISTIC WRITE
-     */
+    // Demo row-level locking (pessimistic write)
     @PostMapping("/lost-update/with-lock")
     @Transactional
     public ResponseEntity<String> lostUpdateWithLock(
@@ -111,7 +105,7 @@ public class ConcurrencyDemoController {
         System.out.println(Thread.currentThread().getName()
                 + " WAITING FOR LOCK");
 
-        // SELECT ... FOR UPDATE
+        // Lock dòng
         Room room = roomRepository.findByIdForUpdate(roomId);
 
         System.out.println(Thread.currentThread().getName()
@@ -131,7 +125,7 @@ public class ConcurrencyDemoController {
                     .body("ROOM ALREADY BOOKED");
         }
 
-        // giữ lock để transaction khác phải wait
+        // Giữ lock
         Thread.sleep(10000);
 
         Customer customer = customerRepository.findById(customerId)

@@ -78,8 +78,6 @@ function AppRouter(): React.JSX.Element {
         }
       />
 
-      {/* Default redirect */}
-      {/* <Route path="/" element={<Navigate to="/sign-in" replace />} /> */}
 
       {/* Catch all - redirect to client */}
       <Route path="*" element={<Navigate to="/" replace />} />

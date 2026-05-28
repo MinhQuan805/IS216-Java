@@ -18,8 +18,6 @@ public class CreateBookingRequest {
     @NotNull(message = "Check-out date is required")
     private LocalDate checkOutDate;
 
-    // @NotNull(message = "Total price is required")
-    // private BigDecimal totalPrice;
 
     private String specialRequests;
 
@@ -33,8 +31,6 @@ public class CreateBookingRequest {
     public void setCheckInDate(LocalDate checkInDate) { this.checkInDate = checkInDate; }
     public LocalDate getCheckOutDate() { return checkOutDate; }
     public void setCheckOutDate(LocalDate checkOutDate) { this.checkOutDate = checkOutDate; }
-    // public BigDecimal getTotalPrice() { return totalPrice; }
-    // public void setTotalPrice(BigDecimal totalPrice) { this.totalPrice = totalPrice; }
     public String getSpecialRequests() { return specialRequests; }
     public void setSpecialRequests(String specialRequests) { this.specialRequests = specialRequests; }
     public String getPromoCode() { return promoCode; }

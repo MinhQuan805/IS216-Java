@@ -31,7 +31,7 @@ public class AuthService {
         User user = userRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new RuntimeException("Invalid email or password"));
 
-        // So sánh password trực tiếp không hash
+
         if (!request.getPassword().equals(user.getPassword())) {
             throw new RuntimeException("Invalid email or password");
         }
@@ -40,8 +40,6 @@ public class AuthService {
             throw new RuntimeException("Account is not active. Status: " + user.getStatus());
         }
 
-        // Allow all roles: SUPERADMIN, admin, manager, staff, client
-        // Role-based access control will be handled by the frontend routing
 
         String accessToken = "access-token-" + UUID.randomUUID();
 
@@ -74,7 +72,7 @@ public class AuthService {
         user.setLastName(lastName);
         user.setUsername(username);
         user.setEmail(request.getEmail());
-        // Lưu password không mã hóa
+
         user.setPassword(request.getPassword());
         user.setRole(User.UserRole.CLIENT);
         user.setStatus(User.UserStatus.ACTIVE);

@@ -113,24 +113,24 @@ public class PricingService {
 
     @Transactional(readOnly = true)
     public List<SeasonalPriceDTO> getSeasonalPrices(Long roomTypeId, LocalDate startDate, LocalDate endDate) {
-        // TH1: Tìm price theo roomTypeId
+        // Tìm theo roomTypeId
         if (roomTypeId != null) {
-            // TH1.1: Tìm tất cả price theo phạm vi
+            // Theo khoảng thời gian
             if (startDate != null && endDate != null) {
                 return seasonalPriceRepository
                         .findByRoomTypeIdAndStartDateLessThanEqualAndEndDateGreaterThanEqual(roomTypeId, endDate,
                                 startDate)
                         .stream().map(SeasonalPriceDTO::fromEntity).toList();
             }
-            // TH1.2: Tìm tất cả price hiện có
+            // Tất cả giá hiện có
             return seasonalPriceRepository.findAll().stream()
                     .filter(sp -> sp.getRoomType().getId().equals(roomTypeId))
                     .map(SeasonalPriceDTO::fromEntity)
                     .toList();
         }
 
-        // TH2: Tìm tất cả price
-        // TH2.1: Tìm tất cả price theo phạm vi
+        // Tìm không theo roomTypeId
+        // Theo khoảng thời gian
         if (startDate != null && endDate != null) {
             return seasonalPriceRepository.findAll().stream()
                     .filter(sp -> !sp.getStartDate().isAfter(endDate) &&
@@ -139,7 +139,7 @@ public class PricingService {
                     .toList();
         }
 
-        // TH2.2: Tìm tất cả price hiện có
+        // Tất cả giá hiện có
         return seasonalPriceRepository.findAll().stream()
                 .map(SeasonalPriceDTO::fromEntity)
                 .toList();
@@ -292,7 +292,7 @@ public class PricingService {
         for (int i = 0; i < days; i++) {
             LocalDate currDate = checkInDate.plusDays(i);
 
-            // Nếu null thì default
+            // Mặc định nếu null
             BigDecimal dailyPrice = Optional.ofNullable(getDailyPrice(roomTypeId, currDate)).orElse(BigDecimal.ZERO);
             BigDecimal seasonalMultiplier = Optional.ofNullable(getSeasonalMultiplier(roomTypeId, currDate))
                     .orElse(BigDecimal.ONE);
