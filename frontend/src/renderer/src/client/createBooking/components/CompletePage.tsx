@@ -14,16 +14,17 @@ import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 
 interface CompleteDialogProps {
-  bookingId: number
+  bookingIds: number[]
   open: boolean
 }
 
-export default function CompleteDialog({ bookingId, open }: CompleteDialogProps) {
+export default function CompleteDialog({ bookingIds, open }: CompleteDialogProps) {
   async function handleDownloadInfo() {
     try {
-      // Đổi thành toast.loading hoặc toast.info sẽ hợp lý hơn là toast.error khi đang tìm kiếm
-      toast.info('Đang chuẩn bị filen...')
-      await pdfApi.info(bookingId)
+      toast.info('Đang chuẩn bị file...')
+      for (const id of bookingIds) {
+        await pdfApi.info(id)
+      }
     } catch (err) {
       toast.error('Tải file bị lỗi! Hãy thử lại.')
       console.error(err)
@@ -51,7 +52,7 @@ export default function CompleteDialog({ bookingId, open }: CompleteDialogProps)
 
           <Button onClick={handleDownloadInfo} className="flex gap-2">
             <Download className="size-4" />
-            Tải phiếu đặt phòng
+            Tải {bookingIds.length > 1 ? 'các ' : ''}phiếu đặt phòng
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -1,43 +1,16 @@
-import { Booking } from '@renderer/admin/features/bookings/data/schema'
-import CompleteDialog from '@renderer/client/createBooking/components/CompletePage'
-import CreateBookingPage from '@renderer/client/createBooking/components/createBookingPage'
 import { RoomDetail } from '@renderer/client/search/data/roomDetailSchema'
-import { Badge, Button, Card, CardContent } from '@renderer/components/ui'
+import { Badge, Card, CardContent, Checkbox } from '@renderer/components/ui'
 import { MapPin, Users, Sparkles, Info } from 'lucide-react'
-import { useState, useMemo } from 'react'
 
 type RoomCardProps = {
   rooms: RoomDetail[]
   checkInDate: Date
   checkOutDate: Date
+  selectedRooms: RoomDetail[]
+  onToggleRoom: (room: RoomDetail) => void
 }
 
-export default function RoomCard({ rooms, checkInDate, checkOutDate }: RoomCardProps) {
-  const [selectedRoomId, setSelectedRoomId] = useState<number | null>(null)
-  const [booking, setBooking] = useState<Booking | undefined>(undefined)
-
-  // Memoize selected room to prevent unnecessary re-renders
-  const selectedRoom = useMemo(() => {
-    return rooms.find((r) => r.id === selectedRoomId)
-  }, [selectedRoomId, rooms])
-
-  const handleBookRoom = (roomId: number) => {
-    setSelectedRoomId(roomId)
-  }
-
-  const handleBackToList = () => {
-    setSelectedRoomId(null)
-    setBooking(undefined)
-  }
-
-  const handleBookingSuccess = (newBooking: Booking) => {
-    setBooking(newBooking)
-  }
-
-  const handleCompleteClose = () => {
-    handleBackToList()
-  }
-
+export default function RoomCard({ rooms, selectedRooms, onToggleRoom }: RoomCardProps) {
   return (
     <>
       <div className="flex flex-col gap-6 p-4">
@@ -110,10 +83,10 @@ export default function RoomCard({ rooms, checkInDate, checkOutDate }: RoomCardP
               </div>
 
               {/* PHẦN PHẢI: CHI PHÍ & NÚT ĐẶT */}
-              <div className="w-full md:w-[20%] p-6 flex flex-col justify-center items-center bg-slate-50 text-center">
-                <div className="mb-4">
+              <div className="w-full md:w-[20%] p-6 flex flex-col justify-center items-center bg-slate-50 text-center gap-4">
+                <div>
                   <span
-                    className="text-xs text-slate-400 block uppercase font-bold tracking-tighter"
+                    className="text-xs text-slate-400 block uppercase font-bold tracking-tighter mb-1"
                     title="Tính từ lúc check-in đến lúc check-out"
                   >
                     Giá gốc
@@ -124,74 +97,26 @@ export default function RoomCard({ rooms, checkInDate, checkOutDate }: RoomCardP
                     )}
                   </span>
                 </div>
-                <Button className="w-full" onClick={() => handleBookRoom(room.id)}>
-                  ĐẶT NGAY!
-                </Button>
+                
+                <div className="flex items-center space-x-2">
+                  <Checkbox 
+                    id={`room-${room.id}`}
+                    checked={selectedRooms.some(r => r.id === room.id)}
+                    onCheckedChange={() => onToggleRoom(room)}
+                    className="w-5 h-5"
+                  />
+                  <label
+                    htmlFor={`room-${room.id}`}
+                    className="text-sm font-bold leading-none cursor-pointer text-primary"
+                  >
+                    Chọn phòng
+                  </label>
+                </div>
               </div>
             </CardContent>
           </Card>
         ))}
       </div>
-
-      {selectedRoom && (
-        <CreateBookingPageWrapper
-          room={selectedRoom}
-          checkInDate={checkInDate}
-          checkOutDate={checkOutDate}
-          onSuccess={handleBookingSuccess}
-          onCancel={handleBackToList}
-        />
-      )}
-
-      {booking && (
-        <div className="flex flex-col gap-6 p-4">
-          <CompletePageWrapper bookingId={booking.id} onClose={handleCompleteClose} />
-        </div>
-      )}
     </>
-  )
-}
-
-// Wrapper for CreateBookingPage to remove dialog-specific props
-interface CreateBookingPageWrapperProps {
-  room: RoomDetail
-  checkInDate: Date
-  checkOutDate: Date
-  onSuccess: (booking: Booking) => void
-  onCancel: () => void
-}
-
-function CreateBookingPageWrapper({
-  room,
-  checkInDate,
-  checkOutDate,
-  onSuccess,
-  onCancel
-}: CreateBookingPageWrapperProps) {
-  return (
-    <CreateBookingPage
-      open={true}
-      onOpenChange={onCancel}
-      setBooking={onSuccess}
-      room={room}
-      checkInDate={checkInDate}
-      checkOutDate={checkOutDate}
-    />
-  )
-}
-
-// Wrapper for CompleteDialog to show as page
-interface CompletePageWrapperProps {
-  bookingId: number
-  onClose: () => void
-}
-
-function CompletePageWrapper({ bookingId }: CompletePageWrapperProps) {
-  // Note: CompleteDialog uses Dialog component internally
-  // We're showing it at full page by wrapping it
-  return (
-    <div className="flex items-center justify-center min-h-screen">
-      <CompleteDialog bookingId={bookingId} open={true} />
-    </div>
   )
 }

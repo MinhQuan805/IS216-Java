@@ -1,12 +1,15 @@
 import { Ban, Search } from 'lucide-react'
-
+import CreateBookingPage from '@renderer/client/createBooking/components/createBookingPage'
+import CompleteDialog from '@renderer/client/createBooking/components/CompletePage'
+import { Booking } from '@renderer/admin/features/bookings/data/schema'
 import { addDays, format } from 'date-fns'
 
 import { z } from 'zod'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 
-import { useState } from 'react'
+import { useState, useRef } from 'react'
+import { roomsApi } from '@renderer/admin/features/rooms/data/api'
 import {
   Button,
   Card,
@@ -34,6 +37,19 @@ export default function BookingDetailPage() {
   const [rooms, setRooms] = useState<RoomDetail[] | null>(null)
   const [loading, setLoading] = useState<boolean>(false)
 
+  const [selectedRooms, setSelectedRooms] = useState<RoomDetail[]>([])
+  const [isBookingOpen, setIsBookingOpen] = useState(false)
+  const [bookings, setBookings] = useState<Booking[] | undefined>(undefined)
+  const bookingSuccessRef = useRef(false)
+
+  const handleToggleRoom = (room: RoomDetail) => {
+    setSelectedRooms(prev => {
+      const exists = prev.some(r => r.id === room.id)
+      if (exists) return prev.filter(r => r.id !== room.id)
+      return [...prev, room]
+    })
+  }
+
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -47,6 +63,7 @@ export default function BookingDetailPage() {
     try {
       setLoading(true)
       setRooms(null)
+      setSelectedRooms([])
 
       const data = await roomDetailApi.list({
         checkInDate: format(formVals.checkInDate, 'yyyy-MM-dd'),
@@ -92,9 +109,32 @@ export default function BookingDetailPage() {
             ></Input>
           </div>
 
-          <Button type="submit" className="flex items-center gap-1">
-            Tìm phòng <Search className="w-4 h-4" />
-          </Button>
+          <div className="flex gap-2">
+            <Button type="submit" className="flex items-center gap-1">
+              Tìm phòng <Search className="w-4 h-4" />
+            </Button>
+            {selectedRooms.length > 0 && (
+              <Button 
+                type="button" 
+                className="flex items-center gap-1 bg-orange-600 hover:bg-orange-700 text-white" 
+                onClick={async () => {
+                  try {
+                    toast.info('Đang giữ phòng...')
+                    await Promise.all(
+                      selectedRooms.map((r) => roomsApi.updateStatus(r.id, 'RESERVED' as any))
+                    )
+                    bookingSuccessRef.current = false
+                    setIsBookingOpen(true)
+                  } catch (err) {
+                    toast.error('Lỗi khi giữ phòng, vui lòng thử lại sau.')
+                    console.error(err)
+                  }
+                }}
+              >
+                Đặt phòng ngay! ({selectedRooms.length})
+              </Button>
+            )}
+          </div>
         </form>
         <div>
           {form.formState.errors.capacity && (
@@ -121,6 +161,8 @@ export default function BookingDetailPage() {
                   rooms={rooms}
                   checkInDate={form.getValues().checkInDate}
                   checkOutDate={form.getValues().checkOutDate}
+                  selectedRooms={selectedRooms}
+                  onToggleRoom={handleToggleRoom}
                 />
               ) : (
                 <div className="size-full flex flex-col items-center justify-center gap-2">
@@ -133,6 +175,35 @@ export default function BookingDetailPage() {
             </>
           )}
         </>
+      )}
+
+      {isBookingOpen && (
+        <CreateBookingPage
+          open={isBookingOpen}
+          onOpenChange={async (open) => {
+            setIsBookingOpen(open)
+            if (!open && !bookingSuccessRef.current) {
+              try {
+                await Promise.all(
+                  selectedRooms.map((r) => roomsApi.updateStatus(r.id, 'AVAILABLE' as any))
+                )
+              } catch (err) {
+                console.error('Lỗi khi hoàn tác giữ phòng:', err)
+              }
+            }
+          }}
+          setBookings={(newBookings) => {
+            bookingSuccessRef.current = true
+            setBookings(newBookings)
+          }}
+          rooms={selectedRooms}
+          checkInDate={form.getValues().checkInDate}
+          checkOutDate={form.getValues().checkOutDate}
+        />
+      )}
+
+      {bookings && bookings.length > 0 && (
+        <CompleteDialog bookingIds={bookings.map(b => b.id)} open={true} />
       )}
     </div>
   )

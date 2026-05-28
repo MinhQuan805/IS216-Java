@@ -25,7 +25,8 @@ import CancelBookingDialog from '@renderer/client/bookingDetails/components/Canc
 
 const formSchema = z.object({
   customer_email: z.string().min(1, 'Email là bắt buộc').email('Email không hợp lệ'),
-  booking_id: z.number('ID không hợp lệ').min(1, 'Mã hóa đơn là bắt buộc')
+  booking_id: z.number().min(1, { message: 'Mã đặt phòng là bắt buộc' }),
+  room_id: z.number().min(1, { message: 'Mã phòng là bắt buộc' })
 })
 
 type FormValues = z.infer<typeof formSchema>
@@ -46,6 +47,9 @@ export default function BookingDetailPage() {
     resolver: zodResolver(formSchema)
   })
 
+  // New state to keep roomId for refresh
+  const [roomIdState, setRoomIdState] = useState<number>(0)
+
   const onSubmit = async (formVals: FormValues) => {
     try {
       setLoading(true)
@@ -53,11 +57,16 @@ export default function BookingDetailPage() {
 
       const data = await bookingDetailApi.list({
         id: formVals.booking_id,
+        roomId: formVals.room_id,
         email: formVals.customer_email
       })
 
       if (!data) toast.error('Không tìm thấy đơn đặt phòng nào!')
-      else setBookingDetails(data)
+      else {
+        setBookingDetails(data)
+        // store roomId for later refresh
+        setRoomIdState(formVals.room_id)
+      }
     } catch (error) {
       toast.error('Không tìm thấy đơn đặt phòng nào!')
       console.log('Failed to fetch booking details: ', error)
@@ -71,6 +80,7 @@ export default function BookingDetailPage() {
     try {
       const data = await bookingDetailApi.list({
         id: bookingDetails.id,
+        roomId: roomIdState,
         email: customEmail || bookingDetails.customerEmail
       })
       if (data) {
@@ -108,17 +118,28 @@ export default function BookingDetailPage() {
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-2">
           <div className="flex gap-2">
             {/* Booking ID */}
-            <div className="flex flex-col gap-1">
-              <Label htmlFor="booking_id">Mã đặt phòng</Label>
-              <Input
-                id="booking_id"
-                placeholder="1"
-                {...register('booking_id', { valueAsNumber: true })}
-              />
-              {errors.booking_id && (
-                <span className="text-red-500 text-sm">{errors.booking_id.message}</span>
-              )}
-            </div>
+              <div className="flex flex-col gap-1">
+                <Label htmlFor="booking_id">Mã đặt phòng</Label>
+                <Input
+                  id="booking_id"
+                  placeholder="1"
+                  {...register('booking_id', { valueAsNumber: true })}
+                />
+                {errors.booking_id && (
+                  <span className="text-red-500 text-sm">{errors.booking_id.message}</span>
+                )}
+              </div>
+              <div className="flex flex-col gap-1">
+                <Label htmlFor="room_id">Mã phòng</Label>
+                <Input
+                  id="room_id"
+                  placeholder="101"
+                  {...register('room_id', { valueAsNumber: true })}
+                />
+                {errors.room_id && (
+                  <span className="text-red-500 text-sm">{errors.room_id.message}</span>
+                )}
+              </div>
 
             {/* Email */}
             <div className="flex flex-col gap-1">

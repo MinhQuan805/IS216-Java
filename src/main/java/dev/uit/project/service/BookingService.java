@@ -290,10 +290,13 @@ public class BookingService {
     }
 
     @Transactional(readOnly = true)
-    public BookingDetailDTO getBookingDetail(Long bookingId, String email) {
+    public BookingDetailDTO getBookingDetail(Long bookingId, Long roomId, String email) {
         Booking booking = bookingRepository
             .findByIdAndCustomerEmail(bookingId, email)
             .orElseThrow(() -> new RuntimeException("Booking not found"));
+        if (!booking.getRoom().getId().equals(roomId)) {
+            throw new RuntimeException("Room ID does not match booking");
+        }
 
         RoomType roomType = roomTypeRepository
             .findByBookingId(bookingId)

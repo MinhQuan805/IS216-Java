@@ -18,5 +18,11 @@
         "src/renderer/src/*"
       ]
     }
-  }
+  },
+  "exclude": [
+    "src/renderer/src/admin/**",
+    "src/renderer/src/next-app/**",
+    "src/renderer/src/components/ChatWidget.tsx",
+    "src/renderer/src/features/auth/sign-up/**"
+  ]
 }

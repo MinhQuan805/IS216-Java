@@ -44,8 +44,8 @@ import { toast } from 'sonner'
 type CreateBookingPageProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
-  setBooking: (booking: Booking) => void
-  room: RoomDetail
+  setBookings: (bookings: Booking[]) => void
+  rooms: RoomDetail[]
   checkInDate: Date
   checkOutDate: Date
 }
@@ -53,11 +53,13 @@ type CreateBookingPageProps = {
 export default function CreateBookingPage({
   open,
   onOpenChange,
-  setBooking,
-  room,
+  setBookings,
+  rooms,
   checkInDate,
   checkOutDate
 }: CreateBookingPageProps) {
+  const totalPrice = rooms.reduce((sum, room) => sum + room.rawPrice, 0)
+
   const form = useForm<CreateBooking>({
     resolver: zodResolver(createBookingSchema),
     defaultValues: {
@@ -120,11 +122,11 @@ export default function CreateBookingPage({
       // Calculate discount
       let discount = 0
       if (promo.discountType === 'PERCENTAGE') {
-        discount = room.rawPrice * (promo.discountValue / 100)
+        discount = totalPrice * (promo.discountValue / 100)
       } else {
         discount = promo.discountValue
       }
-      discount = Math.min(discount, room.rawPrice)
+      discount = Math.min(discount, totalPrice)
       setDiscountAmount(discount)
 
       toast.success('Áp dụng mã khuyến mãi thành công!')
@@ -184,19 +186,25 @@ export default function CreateBookingPage({
 
         toast.info('Đang đặt phòng ...')
 
-        const booking = await bookingsApi.create({
-          customerId: customer.id,
-          roomId: room.id,
-          checkInDate: format(checkInDate, 'yyyy-MM-dd'),
-          checkOutDate: format(checkOutDate, 'yyyy-MM-dd'),
-          specialRequests: form.getValues().specialRequests,
-          promoCode: appliedPromo ? appliedPromo.code : undefined
-        })
+        const newBookings = await Promise.all(
+          rooms.map(async (room) => {
+            return await bookingsApi.create({
+              customerId: customer.id,
+              roomId: room.id,
+              checkInDate: format(checkInDate, 'yyyy-MM-dd'),
+              checkOutDate: format(checkOutDate, 'yyyy-MM-dd'),
+              specialRequests: form.getValues().specialRequests,
+              promoCode: appliedPromo ? appliedPromo.code : undefined
+            })
+          })
+        )
 
         onOpenChange(false)
-        setBooking(booking)
+        setBookings(newBookings)
 
-        pdfApi.info(booking.id)
+        for (const b of newBookings) {
+          pdfApi.info(b.id)
+        }
       } catch (err) {
         toast.error('Đặt phòng thất bại! Hãy thử lại sau.')
         console.log(err)
@@ -417,14 +425,17 @@ export default function CreateBookingPage({
 
               {/* Bảng tính giá */}
               <div className="bg-slate-50 rounded-lg p-4 space-y-2 border border-slate-100">
-                <div className="flex justify-between text-sm text-slate-500">
-                  <span>Giá gốc:</span>
-                  <span className="font-medium">
-                    {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(
-                      room.rawPrice
-                    )}
-                  </span>
-                </div>
+                {rooms.map(room => (
+                  <div key={room.id} className="flex justify-between text-sm text-slate-500 mb-2">
+                    <span>Phòng {room.roomNumber} - {room.roomTypeName}:</span>
+                    <span className="font-medium">
+                      {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(
+                        room.rawPrice
+                      )}
+                    </span>
+                  </div>
+                ))}
+
                 {appliedPromo && discountAmount > 0 && (
                   <div className="flex justify-between text-sm text-emerald-600">
                     <span>Giảm giá:</span>
@@ -440,7 +451,7 @@ export default function CreateBookingPage({
                   <span>Tổng tiền thanh toán:</span>
                   <span className="text-xl text-orange-600 font-black">
                     {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(
-                      room.rawPrice - discountAmount
+                      totalPrice - discountAmount
                     )}
                   </span>
                 </div>

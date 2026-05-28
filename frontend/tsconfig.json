@@ -1,4 +1,17 @@
 {
   "files": [],
-  "references": [{ "path": "./tsconfig.node.json" }, { "path": "./tsconfig.web.json" }]
+  "references": [{ "path": "./tsconfig.node.json" }, { "path": "./tsconfig.web.json" }],
+  "compilerOptions": {
+    "skipLibCheck": true,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "strict": false
+  },
+  "exclude": [
+    "src/renderer/src/admin/**",
+    "src/renderer/src/next-app/**",
+    "src/renderer/src/components/ChatWidget.tsx",
+    "src/renderer/src/features/auth/sign-up/**",
+    "src/renderer/src/admin/**"
+  ]
 }

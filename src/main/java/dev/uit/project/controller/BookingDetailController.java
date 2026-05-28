@@ -21,8 +21,8 @@ public class BookingDetailController {
         this.bookingService = bookingService;
     }
 
-    @GetMapping("/{id}/detail")
-    public ResponseEntity<BookingDetailDTO> getBookingDetail(@PathVariable Long id, @RequestParam String email) {
-        return ResponseEntity.ok(bookingService.getBookingDetail(id, email));
+@GetMapping("/{id}/detail")
+    public ResponseEntity<BookingDetailDTO> getBookingDetail(@PathVariable Long id, @RequestParam Long roomId, @RequestParam String email) {
+        return ResponseEntity.ok(bookingService.getBookingDetail(id, roomId, email));
     }
 }
